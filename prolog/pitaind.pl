@@ -676,12 +676,6 @@ generate_rules_fact([Head:_P|T],VC,R,Probs,N,[Clause|Clauses],Module):-
   generate_rules_fact(T,VC,R,Probs,N1,Clauses,Module).
 
 
-generate_rules_fact_vars_discrete([Head:_P1,'':_P2],R,Probs,N,[Clause],Module):-!,
-  term_variables([Head],VC),
-  add_bdd_arg(Head,BDD,Module,Head1),
-  Clause=(Head1:-(get_var_n(Module,R,VC,Probs,V),equalityc(V,N,BDD))).
-
-
 generate_rules_fact_vars([],__R,_Probs,_N,[],_Module).
 
 generate_rules_fact_vars([Head:_P1,'':_P2],R,Probs,N,[Clause],Module):-!,

@@ -24,7 +24,8 @@
   op(1200,fy,map_query),
   op(1200,fy,abducible),
   msw/4,
-  msw/5
+  msw/5,
+  get_probs/2
     ]).
 /** <module> pita
 
@@ -1824,39 +1825,6 @@ pita_expansion(Head:-Body,[rule_by_num(R,HeadList,BodyList,VC1)|Clauses]) :-
   generate_rules(HeadList1,Env,Body1,VC1,R,Probs,BDDAnd,0,Clauses0,M),
   append(TabDir,Clauses0,Clauses).
 
-
-pita_expansion(Head:-Body,[rule_by_num(R,HeadList,BodyList,VC1)|Clauses]) :-
-  prolog_load_context(module, M),pita_input_mod(M),M:pita_on,
-% disjunctive clause with discrete distr
-  (Head \= ((pita_expansion(_,_)) :- _ )),
-  Head = (_:P),
-  nonvar(P),
-  (Head=(H:discrete(Var,D));Head=(H:finite(Var,D))),!,
-  (var(D)->
-     throw(error('Non ground list of values in discrete(Var,Values) or finite(Var,Values)'))
-  ;
-    true
-  ),
-  term_variables([H],VH),
-  delete_equal(VH,Var,VH1),
-  maplist(gen_head_disc(H,VH1,Var),D,HeadList),
-  get_next_rule_number(M,R),
-  get_probs(HeadList,Probs), %**** test single_var
-  list2and(BodyList, Body),
-  process_body(BodyList,BDD,BDDAnd,[],_Vars,BodyList1,Env,M),
-  append([onec(Env,BDD)],BodyList1,BodyList2),
-  list2and(BodyList2,Body1),
-  append(HeadList,BodyList,List),
-  term_variables(List,VC),
-  (M:local_pita_setting(single_var,true)->
-    VC1 = []
-  ;
-    VC1 = VC
-  ),
-  to_table(M,HeadList,TabDir,HeadList1),
-  generate_rules(HeadList1,Env,Body1,VC1,R,Probs,BDDAnd,0,Clauses0,M),
-  append(TabDir,Clauses0,Clauses).
-
 pita_expansion((Head :- Body),
   [rule_by_num(R,HeadList,BodyList,VC1)|Clauses]):-
   prolog_load_context(module, M),pita_input_mod(M),M:pita_on,
@@ -1908,6 +1876,77 @@ pita_expansion((Head :- Body),
   to_table(M,HeadList,TabDir,HeadList1),
   generate_rules(HeadList1,Env,Body1,VC1,R,Probs,BDDAnd,0,Clauses0,M),
   append(TabDir,Clauses0,Clauses).
+
+pita_expansion(Head:- Body,Clauses) :-
+  prolog_load_context(module, M),pita_input_mod(M),M:pita_on,
+% disjunctive rule with discrete head and depth bound
+  M:local_pita_setting(depth_bound,true),
+  (Head \= ((pita_expansion(_,_)) :- _ )),
+  Head = (_:P),
+  nonvar(P),
+  (Head=(H:discrete(Var,D));Head=(H:finite(Var,D))),!,
+  term_variables([H],VC),
+  get_next_rule_number(M,R),
+  add_bdd_arg_db(H,Env,BDDH,DBH,M,Head1),
+  list2and(BodyList, Body),
+  process_body_db(BodyList,BDD,BDDAnd,DBH,[],_Vars,BodyList1,Env,M),
+  append([onec(Env,BDD)],BodyList1,BodyList2),
+  list2and(BodyList2,Body1),  
+  (M:local_pita_setting(single_var,true)->
+    Clause=(Head1:-(
+      Body1,
+      get_probs(D,Probs),
+      nth0(N,D,Var:_),
+      get_var_n(M,Env,R,[],Probs,V),
+      equalityc(Env,V,N,BDD1),
+      andc(Env,BDDAnd,BDD1,BDDH)))
+  ;
+    Clause=(Head1:-(
+      Body1,
+      get_probs(D,Probs),
+      nth0(N,D,Var:_),
+      get_var_n(M,Env,R,VC,Probs,V),
+      equalityc(Env,V,N,BDD1),
+      andc(Env,BDDAnd,BDD1,BDDH)))
+    ),
+  to_table(M,[Head],TabDir,_),
+  append(TabDir,[Clause],Clauses).
+
+
+
+pita_expansion(Head:- Body,Clauses) :-
+  prolog_load_context(module, M),pita_input_mod(M),M:pita_on,
+% disjunctive rule with discrete head, no db
+  (Head \= ((pita_expansion(_,_)) :- _ )),
+  Head = (_:P),
+  nonvar(P),
+  (Head=(H:discrete(Var,D));Head=(H:finite(Var,D))),!,
+  term_variables([H],VC),
+  get_next_rule_number(M,R),
+  add_bdd_arg(H,Env,BDDH,M,Head1),
+  list2and(BodyList, Body),
+  process_body(BodyList,BDD,BDDAnd,[],_Vars,BodyList1,Env,M),
+  append([onec(Env,BDD)],BodyList1,BodyList2),
+  list2and(BodyList2,Body1),  
+  (M:local_pita_setting(single_var,true)->
+    Clause=(Head1:-(
+      Body1,
+      get_probs(D,Probs),
+      nth0(N,D,Var:_),
+      get_var_n(M,Env,R,[],Probs,V),
+      equalityc(Env,V,N,BDD1),
+      andc(Env,BDDAnd,BDD1,BDDH)))
+  ;
+    Clause=(Head1:-(
+      Body1,
+      get_probs(D,Probs),
+      nth0(N,D,Var:_),
+      get_var_n(M,Env,R,VC,Probs,V),
+      equalityc(Env,V,N,BDD1),
+      andc(Env,BDDAnd,BDD1,BDDH)))
+    ),
+  to_table(M,[Head],TabDir,_),
+  append(TabDir,[Clause],Clauses).
 
 pita_expansion((Head :- Body), []) :-
 % disjunctive clause with a single head atom con prob. 0 senza depth_bound --> la regola non e' caricata nella teoria e non e' conteggiata in NR
@@ -2099,32 +2138,32 @@ pita_expansion(Head,[rule_by_num(R,HeadList,[],VC1)|Clauses]) :-
   append(TabDir,Clauses0,Clauses).
 
 
-pita_expansion(Head,[rule_by_num(R,HeadList,[],VC1)|Clauses]) :-
+pita_expansion(Head,Clauses) :-
   prolog_load_context(module, M),pita_input_mod(M),M:pita_on,
-  % disjunctive fact with discrete distr
+% disjunctive fact with guassia distr
   (Head \= ((pita_expansion(_,_)) :- _ )),
   Head = (_:P),
   nonvar(P),
   (Head=(H:discrete(Var,D));Head=(H:finite(Var,D))),!,
-  (var(D)->
-     throw(error('Non ground list of values in discrete(Var,Values) or finite(Var,Values)'))
-  ;
-    true
-  ),
-  term_variables([H],VH),
-  delete_equal(VH,Var,VH1),
-  maplist(gen_head_disc(H,VH1,Var),D,HeadList),
+  term_variables([H],VC),
   get_next_rule_number(M,R),
-  get_probs(HeadList,Probs), %**** test single_var
-  term_variables(HeadList,VC),
+  add_bdd_arg(H,Env,BDD,M,Head1),
   (M:local_pita_setting(single_var,true)->
-    VC1 = []
+    Clause=(Head1:-(
+      get_probs(D,Probs),
+      nth0(N,D,Var:_),
+      get_var_n(M,Env,R,[],Probs,V),
+      equalityc(Env,V,N,BDD)))
   ;
-    VC1 = VC
-  ),
-  to_table(M,HeadList,TabDir,HeadList1),
-  generate_rules_fact(HeadList1,_Env,VC1,R,Probs,0,Clauses0,M),
-  append(TabDir,Clauses0,Clauses).
+    Clause=(Head1:-(
+      get_probs(D,Probs),
+      nth0(N,D,Var:_),
+      get_var_n(M,Env,R,VC,Probs,V),
+      equalityc(Env,V,N,BDD)))
+    ),
+  to_table(M,[Head],TabDir,_),
+  append(TabDir,[Clause],Clauses).
+
 
 pita_expansion(Head,[]) :-
   prolog_load_context(module, M),pita_input_mod(M),M:pita_on,

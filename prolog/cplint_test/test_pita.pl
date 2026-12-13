@@ -52,11 +52,20 @@ test_pita:-
     event_calculus,
     card_body,
     card_disc,
-    card_disc_body
+    card_disc_body,
+    pc_tr_pita
     ]).
 
 :-use_module(library(cplint_test/cplint_test)).
+:- begin_tests(pc_tr_pita, []).
 
+:-ensure_loaded(library(examples/pc_tr_pita)).
+
+test(s):-
+  run((prob(node(s,[0,0,0,0]),P),
+  close_to(P, 0.021221359500000005))).
+
+:- end_tests(pc_tr_pita).
 
 :- begin_tests(event_calculus, []).
 :- ensure_loaded(library(examples/event_calculus)).

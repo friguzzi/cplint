@@ -3,7 +3,7 @@
 :- use_module(library(plunit)).
 
 test_pitaind:-
-	run_tests([uwcse_indind,
+	run_tests([pc_tr,uwcse_indind,
     bloodtype_indexc,
     mendel_indexc,uwcse_indinds]).
 
@@ -14,7 +14,7 @@ test_pitaind:-
 
 :-ensure_loaded(library(examples/pc_tr)).
 
-test(advisedby_harry_ben):-
+test(s):-
   run((prob_ind(node(s,[0,0,0,0]),P),
   close_to(P, 0.021221359500000005))).
 
