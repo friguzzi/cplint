@@ -53,8 +53,32 @@ test_pita:-
     card_body,
     card_disc,
     card_disc_body,
-    pc_tr_pita
+    pc_tr_pita,
+    pc_tr_pita_uniform,
+    pc_tr_pita_uniform_prob
     ]).
+
+:-use_module(library(cplint_test/cplint_test)).
+
+:- begin_tests(pc_tr_pita_uniform, []).
+
+:-ensure_loaded(library(examples/pc_tr_pita_uniform)).
+
+test(s):-
+  run((prob(node(s,[0,0,0,0]),P),
+  close_to(P, 0.004296874999999994))).
+
+:- end_tests(pc_tr_pita_uniform).
+
+:- begin_tests(pc_tr_pita_uniform_prob, []).
+
+:-ensure_loaded(library(examples/pc_tr_pita_uniform_prob)).
+
+test(s):-
+  run((prob(node(s,[0,0,0,0]),P),
+  close_to(P, 0.004296874999999994))).
+
+:- end_tests(pc_tr_pita_uniform_prob).
 
 :-use_module(library(cplint_test/cplint_test)).
 :- begin_tests(pc_tr_pita, []).
