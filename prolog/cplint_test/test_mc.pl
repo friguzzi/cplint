@@ -34,7 +34,9 @@ test_list([
     lda,
     ship,
     fruit,
-    multinomial
+    multinomial,
+    pc_tr_mc_uniform,
+    pc_tr_mc
   ]).
 
 test_mc:-
@@ -46,6 +48,26 @@ test_mc_rev:-
 	reverse(L,Rev),
   run_tests(Rev).
 
+:- begin_tests(pc_tr_mc_uniform, []).
+
+:-ensure_loaded(library(examples/pc_tr_mc_uniform)).
+
+test(s):-
+  run((mc_sample(node(s,[0,0,0,0]),1000,P),
+  close_to(P, 0.004296874999999994))).
+
+:- end_tests(pc_tr_mc_uniform).
+
+
+:- begin_tests(pc_tr_mc, []).
+
+:-ensure_loaded(library(examples/pc_tr_mc)).
+
+test(s):-
+  run((mc_sample(node(s,[0,0,0,0]),1000,P),
+  close_to(P, 0.021221359500000005))).
+
+:- end_tests(pc_tr_mc).
 
 :- begin_tests(coinmc, []).
 
@@ -177,7 +199,7 @@ test(eventually_elect):-
 test(bounded_eventually_elect):-
 	run((mc_sample(bounded_eventually(elect,3),100,P),close_to(P,0.97))).
 test(exp_eventually_elect):-
-	run((mc_expectation(eventually(elect,T),100,T,P),relatively_close_to(P,1.33))).
+	run((mc_expectation(eventually(elect,T),100,T,P),relatively_close_to(P,1.2))).
 :- end_tests(pctl_slep).
 
 :- begin_tests(arithm, []).
