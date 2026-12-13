@@ -8,6 +8,7 @@
   or_list_ind/2,or_list_exc/2,
   equalityc/3,
   parse_ind/3,
+  get_probs/2,
   op(600,xfy,'::'),
   op(1150,fx,action)
     ]).
@@ -675,6 +676,12 @@ generate_rules_fact([Head:_P|T],VC,R,Probs,N,[Clause|Clauses],Module):-
   generate_rules_fact(T,VC,R,Probs,N1,Clauses,Module).
 
 
+generate_rules_fact_vars_discrete([Head:_P1,'':_P2],R,Probs,N,[Clause],Module):-!,
+  term_variables([Head],VC),
+  add_bdd_arg(Head,BDD,Module,Head1),
+  Clause=(Head1:-(get_var_n(Module,R,VC,Probs,V),equalityc(V,N,BDD))).
+
+
 generate_rules_fact_vars([],__R,_Probs,_N,[],_Module).
 
 generate_rules_fact_vars([Head:_P1,'':_P2],R,Probs,N,[Clause],Module):-!,
@@ -1071,7 +1078,7 @@ pitaind_expansion((Head :- Body), Clauses):-
 
 pitaind_expansion((Head :- Body), Clauses):-
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
-% disjunctive clause with more than one head atom senza depth_bound
+% disjunctive clause with more than one head atom without depth bound
   Head = (_;_), !,
   list2or(HeadListOr, Head),
   process_head(HeadListOr, HeadList),
@@ -1090,6 +1097,76 @@ pitaind_expansion((Head :- Body), Clauses):-
     generate_rules(HeadList,Body1,VC,R,Probs,BDDAnd,0,Clauses0,M)
   ),
   append(TabDir,Clauses0,Clauses).
+
+pitaind_expansion(Head:- Body,Clauses) :-
+  prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
+% disjunctive rule with discrete head and depth bound
+  M:local_pitaind_setting(depth_bound,true),
+  (Head \= ((pitaind_expansion(_,_)) :- _ )),
+  Head = (_:P),
+  nonvar(P),
+  (Head=(H:discrete(Var,D));Head=(H:finite(Var,D))),!,
+  term_variables([H],VC),
+  get_next_rule_number(M,R),
+  add_bdd_arg_db(H,BDDH,DBH,M,Head1),
+  list2and(BodyList, Body),
+  process_body_db(BodyList,BDD,BDDAnd,DBH,[],_Vars,BodyList1,M),
+  append([onec(BDD)],BodyList1,BodyList2),
+  list2and(BodyList2,Body1),  
+  (M:local_pitaind_setting(single_var,true)->
+    Clause=(Head1:-(
+      Body1,
+      get_probs(D,Probs),
+      nth0(N,D,Var:_),
+      get_var_n(M,R,[],Probs,V),
+      equalityc(V,N,BDD1),
+      andc(BDDAnd,BDD1,BDDH)))
+  ;
+    Clause=(Head1:-(
+      Body1,
+      get_probs(D,Probs),
+      nth0(N,D,Var:_),
+      get_var_n(M,R,VC,Probs,V),
+      equalityc(V,N,BDD1),
+      andc(BDDAnd,BDD1,BDDH)))
+    ),
+  to_table(M,[Head],TabDir,_),
+  append(TabDir,[Clause],Clauses).
+
+
+pitaind_expansion(Head:- Body,Clauses) :-
+  prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
+% disjunctive rule with discrete head, no db
+  (Head \= ((pitaind_expansion(_,_)) :- _ )),
+  Head = (_:P),
+  nonvar(P),
+  (Head=(H:discrete(Var,D));Head=(H:finite(Var,D))),!,
+  term_variables([H],VC),
+  get_next_rule_number(M,R),
+  add_bdd_arg(H,BDDH,M,Head1),
+  list2and(BodyList, Body),
+  process_body(BodyList,BDD,BDDAnd,[],_Vars,BodyList1,M),
+  append([onec(BDD)],BodyList1,BodyList2),
+  list2and(BodyList2,Body1),  
+  (M:local_pitaind_setting(single_var,true)->
+    Clause=(Head1:-(
+      Body1,
+      get_probs(D,Probs),
+      nth0(N,D,Var:_),
+      get_var_n(M,R,[],Probs,V),
+      equalityc(V,N,BDD1),
+      andc(BDDAnd,BDD1,BDDH)))
+  ;
+    Clause=(Head1:-(
+      Body1,
+      get_probs(D,Probs),
+      nth0(N,D,Var:_),
+      get_var_n(M,R,VC,Probs,V),
+      equalityc(V,N,BDD1),
+      andc(BDDAnd,BDD1,BDDH)))
+    ),
+  to_table(M,[Head],TabDir,_),
+  append(TabDir,[Clause],Clauses).
 
 pitaind_expansion((Head :- Body), []) :-
 % disjunctive clause with a single head atom con prob. 0 senza depth_bound --> la regola non e' caricata nella teoria e non e' conteggiata in NR
@@ -1275,16 +1352,22 @@ pitaind_expansion(Head,Clauses) :-
   Head = (_:P),
   nonvar(P),
   (Head=(H:discrete(Var,D));Head=(H:finite(Var,D))),!,
-  maplist(gen_head_disc(H,Var),D,HeadList),
+  term_variables([H],VC),
   get_next_rule_number(M,R),
-  get_probs(HeadList,Probs), %**** test single_var
+  add_bdd_arg(H,BDD,M,Head1),
   (M:local_pitaind_setting(single_var,true)->
-    generate_rules_fact(HeadList,[],R,Probs,0,Clauses0,M)
+    Clause=(Head1:-(
+      get_probs(D,Probs),
+      nth0(N,D,Var:_),
+      get_var_n(M,R,[],Probs,V),equalityc(V,N,BDD)))
   ;
-    generate_rules_fact_vars(HeadList,R,Probs,0,Clauses0,M)
-  ),
-  to_table(M,HeadList,TabDir,_),
-  append(TabDir,Clauses0,Clauses).
+    Clause=(Head1:-(
+      get_probs(D,Probs),
+      nth0(N,D,Var:_),
+      get_var_n(M,R,VC,Probs,V),equalityc(V,N,BDD)))
+    ),
+  to_table(M,[Head],TabDir,_),
+  append(TabDir,[Clause],Clauses).
 
 pitaind_expansion(Head,[]) :-
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,

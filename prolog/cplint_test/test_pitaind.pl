@@ -10,6 +10,16 @@ test_pitaind:-
 
 :-use_module(library(cplint_test/cplint_test)).
 
+:- begin_tests(pc_tr, []).
+
+:-ensure_loaded(library(examples/pc_tr)).
+
+test(advisedby_harry_ben):-
+  run((prob_ind(node(s,[0,0,0,0]),P),
+  close_to(P, 0.021221359500000005))).
+
+:- end_tests(pc_tr).
+
 :- begin_tests(uwcse_indind, []).
 
 :-ensure_loaded(library(examples/uwcse_indind)).
