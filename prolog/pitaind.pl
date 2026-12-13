@@ -1050,7 +1050,7 @@ pitaind_expansion(values(A,B), values(A,B)) :-
 pitaind_expansion((Head :- Body), Clauses):-
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
   M:local_pitaind_setting(depth_bound,true),
-% disjunctive clause with more than one head atom e depth_bound
+% disjunctive clause with more than one head atom and depth bound
   Head = (_;_), !,
   list2or(HeadListOr, Head),
   process_head(HeadListOr, HeadList),
@@ -1130,7 +1130,7 @@ pitaind_expansion(Head:- Body,Clauses) :-
 
 pitaind_expansion(Head:- Body,Clauses) :-
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
-% disjunctive rule with discrete head, no db
+% disjunctive rule with discrete head without depth bound
   (Head \= ((pitaind_expansion(_,_)) :- _ )),
   Head = (_:P),
   nonvar(P),
@@ -1163,7 +1163,8 @@ pitaind_expansion(Head:- Body,Clauses) :-
   append(TabDir,[Clause],Clauses).
 
 pitaind_expansion((Head :- Body), []) :-
-% disjunctive clause with a single head atom con prob. 0 senza depth_bound --> la regola non e' caricata nella teoria e non e' conteggiata in NR
+% disjunctive clause with a single head atom with prob. 0 without depth_bound
+% the rule is not loaded into the theory and is not counted in NR
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
   ((Head:-Body) \= ((pitaind_expansion(_,_) ):- _ )),
   (Head = (_:P);Head=(P::_)),
@@ -1171,7 +1172,7 @@ pitaind_expansion((Head :- Body), []) :-
   P=:=0.0, !.
 
 pitaind_expansion((Head :- Body), Clauses) :-
-% disjunctive clause with a single head atom e depth_bound
+% disjunctive clause with a single head atom and depth bound
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
   M:local_pitaind_setting(depth_bound,true),
   ((Head:-Body) \= ((pitaind_expansion(_,_) ):- _ )),
@@ -1187,7 +1188,7 @@ pitaind_expansion((Head :- Body), Clauses) :-
   append(TabDir,[(Head1 :- Body1)],Clauses).
 
 pitaind_expansion((Head :- Body), Clauses) :-
-% disjunctive clause with a single head atom senza depth_bound con prob =1
+% disjunctive clause with a single head atom without depth_bound with prob = 1
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
    ((Head:-Body) \= ((pitaind_expansion(_,_) ):- _ )),
   list2or(HeadListOr, Head),
@@ -1202,7 +1203,7 @@ pitaind_expansion((Head :- Body), Clauses) :-
   append(TabDir,[(Head1 :- Body1)],Clauses).
 
 pitaind_expansion((Head :- Body), Clauses) :-
-% disjunctive clause with a single head atom e DB, con prob. diversa da 1
+% disjunctive clause with a single head atom and depth bound, with prob. different from 1
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
   M:local_pitaind_setting(depth_bound,true),
   ((Head:-Body) \= ((pitaind_expansion(_,_) ):- _ )),
@@ -1257,7 +1258,7 @@ pitaind_expansion((Head :- Body), Clauses) :-
   Clauses=(Head1 :- Body).
 */
 pitaind_expansion((Head :- Body),Clauses) :-
-% definite clause with depth_bound
+% definite clause with depth bound
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
   M:local_pitaind_setting(depth_bound,true),
    ((Head:-Body) \= ((pitaind_expansion(_,_)) :- _ )),!,
@@ -1270,7 +1271,7 @@ pitaind_expansion((Head :- Body),Clauses) :-
   append(TabDir,[(Head1 :- Body1)],Clauses).  
 
 pitaind_expansion((Head :- Body),Clauses) :-
-% definite clause senza DB
+% definite clause without depth bound
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
   ((Head:-Body) \= ((pitaind_expansion(_,_)) :- _ )),!,
   list2and(BodyList, Body),
@@ -1284,7 +1285,7 @@ pitaind_expansion((Head :- Body),Clauses) :-
 pitaind_expansion(Head,Clauses) :-
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
   M:local_pitaind_setting(depth_bound,true),
-% disjunctive FACT with more than one head atom e db
+% disjunctive fact with more than one head atom and depth bound
   Head=(_;_), !,
   list2or(HeadListOr, Head),
   process_head(HeadListOr, HeadList),
@@ -1302,7 +1303,7 @@ pitaind_expansion(Head,Clauses) :-
 
 pitaind_expansion(Head,Clauses) :-
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
-% disjunctive fact with more than one head atom senza db
+% disjunctive fact with more than one head atom without depth bound
   Head=(_;_), !,
   list2or(HeadListOr, Head),
   process_head(HeadListOr, HeadList),
@@ -1341,7 +1342,7 @@ pitaind_expansion(Head,Clauses) :-
 
 pitaind_expansion(Head,Clauses) :-
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
-% disjunctive fact with guassia distr
+% disjunctive fact with discrete distribution
   (Head \= ((pitaind_expansion(_,_)) :- _ )),
   Head = (_:P),
   nonvar(P),
@@ -1365,7 +1366,7 @@ pitaind_expansion(Head,Clauses) :-
 
 pitaind_expansion(Head,[]) :-
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
-% disjunctive fact with a single head atom con prob. 0
+% disjunctive fact with a single head atom with prob. 0
   (Head \= ((pitaind_expansion(_,_)) :- _ )),
   (Head = (_:P); Head = (P::_)),
   ground(P),
@@ -1374,7 +1375,7 @@ pitaind_expansion(Head,[]) :-
 pitaind_expansion(Head,Clauses) :-
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
   M:local_pitaind_setting(depth_bound,true),
-% disjunctive fact with a single head atom con prob.1 e db
+% disjunctive fact with a single head atom with prob.1 and depth bound
   (Head \= ((pitaind_expansion(_,_)) :- _ )),
   (Head = (H:P); Head = (P::H)),
   ground(P),
@@ -1386,7 +1387,7 @@ pitaind_expansion(Head,Clauses) :-
 
 pitaind_expansion(Head,Clauses) :-
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
-% disjunctive fact with a single head atom con prob. 1, senza db
+% disjunctive fact with a single head atom with prob. 1, without depth bound
   (Head \= ((pitaind_expansion(_,_)) :- _ )),
   (Head = (H:P);Head =(P::H)),
   ground(P),
@@ -1399,7 +1400,7 @@ pitaind_expansion(Head,Clauses) :-
 pitaind_expansion(Head,Clauses) :-
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
   M:local_pitaind_setting(depth_bound,true),
-% disjunctive fact with a single head atom e prob. generiche, con db
+% disjunctive fact with a single head atom and general prob., with depth bound
   (Head \= ((pitaind_expansion(_,_)) :- _ )),
   (Head=(H:_);Head=(_::H)), !,
   list2or(HeadListOr, Head),
@@ -1418,7 +1419,7 @@ pitaind_expansion(Head,Clauses) :-
 
 pitaind_expansion(Head,Clauses) :-
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
-% disjunctive fact with a single head atom e prob. generiche, senza db
+% disjunctive fact with a single head atom and general prob., without depth bound
   (Head \= ((pitaind_expansion(_,_)) :- _ )),
   (Head=(H:_);Head=(_::H)), !,
   list2or(HeadListOr, Head),
@@ -1447,7 +1448,7 @@ pitaind_expansion((:- set_sw(A,B)), []) :-!,
 pitaind_expansion(Head, Clauses) :-
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
   M:local_pitaind_setting(depth_bound,true),
-% definite fact with db
+% definite fact with depth bound
   (Head \= ((pitaind_expansion(_,_) ):- _ )),
   (Head\= end_of_file),!,
   add_bdd_arg_db(Head,One,_DB,M,Head1),
@@ -1456,7 +1457,7 @@ pitaind_expansion(Head, Clauses) :-
 
 pitaind_expansion(Head, Clauses) :-
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
-% definite fact without db
+% definite fact without depth bound
   (Head \= ((pitaind_expansion(_,_) ):- _ )),
   (Head\= end_of_file),
   add_bdd_arg(Head,One,M,Head1),
