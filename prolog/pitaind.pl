@@ -1092,6 +1092,7 @@ pitaind_expansion((Head :- Body), Clauses):-
   ),
   append(TabDir,Clauses0,Clauses).
 
+
 pitaind_expansion(Head:- Body,Clauses) :-
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
 % disjunctive rule with discrete head and depth bound
@@ -1100,7 +1101,8 @@ pitaind_expansion(Head:- Body,Clauses) :-
   Head = (_:P),
   nonvar(P),
   (Head=(H:discrete(Var,D));Head=(H:finite(Var,D))),!,
-  term_variables([H],VC),
+  term_variables((Head:- Body),VC0),
+  delete_equal(VC0,Var,VC),
   get_next_rule_number(M,R),
   add_bdd_arg_db(H,BDDH,DBH,M,Head1),
   list2and(BodyList, Body),
@@ -1108,25 +1110,88 @@ pitaind_expansion(Head:- Body,Clauses) :-
   append([onec(BDD)],BodyList1,BodyList2),
   list2and(BodyList2,Body1),  
   (M:local_pitaind_setting(single_var,true)->
-    Clause=(Head1:-(
-      Body1,
-      get_probs(D,Probs),
-      nth0(N,D,Var:_),
-      get_var_n(M,R,[],Probs,V),
-      equalityc(V,N,BDD1),
-      andc(BDDAnd,BDD1,BDDH)))
+    VC1=[]
   ;
-    Clause=(Head1:-(
-      Body1,
-      get_probs(D,Probs),
-      nth0(N,D,Var:_),
-      get_var_n(M,R,VC,Probs,V),
-      equalityc(V,N,BDD1),
-      andc(BDDAnd,BDD1,BDDH)))
-    ),
+    VC1=VC
+  ),
+  Clause=(Head1:-(
+    Body1,
+    get_probs(D,Probs),
+    nth0(N,D,Var:_),
+    get_var_n(M,R,VC1,Probs,V),
+    equalityc(V,N,BDD1),
+    andc(BDDAnd,BDD1,BDDH))),
   to_table(M,[Head],TabDir,_),
   append(TabDir,[Clause],Clauses).
 
+pitaind_expansion(Head:-Body,Clauses) :-
+  prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
+% disjunctive clause with nonground uniform distr with depth bound
+  M:local_pitaind_setting(depth_bound,true),
+  (Head \= ((pitaind_expansion(_,_)) :- _ )),
+  Head = (_:P),
+  nonvar(P),
+  Head=(H:uniform(Var,D0)),!,
+  get_next_rule_number(M,R),
+  list2and(BodyList, Body),
+  process_body_db(BodyList,BDD,BDDAnd,DB,[],_Vars,BodyList1,M),
+  append([onec(Env,BDD)],BodyList1,BodyList2),
+  list2and(BodyList2,Body1),
+  term_variables((Head:-Body),VC),
+  delete_equal(VC,Var,VC0),
+  (M:local_pitaind_setting(single_var,true)->
+    VC1 = []
+  ;
+    VC1 = VC0
+  ),
+  add_bdd_arg_db(H,BDDH,DBH,M,Head1),
+  Clause=(Head1:-(
+    DBH>=1,
+    DB is DBH-1,
+    Body1,
+    length(D0,Len),
+    Prob is 1.0/Len,
+    length(Probs,Len),
+    maplist(=(Prob),Probs),
+    nth0(N,D0,Var),
+    get_var_n(M,Env,R,VC1,Probs,V),
+    equalityc(Env,V,N,BDD1),
+    andc(Env,BDDAnd,BDD1,BDDH))),
+  to_table(M,[Head],TabDir,_),
+  append(TabDir,[Clause],Clauses).
+
+pitaind_expansion(Head:-Body,Clauses) :-
+  prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
+% disjunctive clause with nonground uniform distr without depth bound
+  (Head \= ((pitaind_expansion(_,_)) :- _ )),
+  Head = (_:P),
+  nonvar(P),
+  Head=(H:uniform(Var,D0)),!,
+  get_next_rule_number(M,R),
+  list2and(BodyList, Body),
+  process_body(BodyList,BDD,BDDAnd,[],_Vars,BodyList1,M),
+  append([onec(BDD)],BodyList1,BodyList2),
+  list2and(BodyList2,Body1),
+  term_variables((Head:-Body),VC),
+  delete_equal(VC,Var,VC0),
+  (M:local_pitaind_setting(single_var,true)->
+    VC1 = []
+  ;
+    VC1 = VC0
+  ),
+  add_bdd_arg(H,BDDH,M,Head1),
+  Clause=(Head1:-(
+    Body1,
+    length(D0,Len),
+    Prob is 1.0/Len,
+    length(Probs,Len),
+    maplist(=(Prob),Probs),
+    nth0(N,D0,Var),
+    get_var_n(M,R,VC1,Probs,V),
+    equalityc(V,N,BDD1),
+    andc(BDDAnd,BDD1,BDDH))),
+  to_table(M,[Head],TabDir,_),
+  append(TabDir,[Clause],Clauses).
 
 pitaind_expansion(Head:- Body,Clauses) :-
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
@@ -1135,7 +1200,8 @@ pitaind_expansion(Head:- Body,Clauses) :-
   Head = (_:P),
   nonvar(P),
   (Head=(H:discrete(Var,D));Head=(H:finite(Var,D))),!,
-  term_variables([H],VC),
+  term_variables((Head:- Body),VC0),
+  delete_equal(VC0,Var,VC),
   get_next_rule_number(M,R),
   add_bdd_arg(H,BDDH,M,Head1),
   list2and(BodyList, Body),
@@ -1143,22 +1209,17 @@ pitaind_expansion(Head:- Body,Clauses) :-
   append([onec(BDD)],BodyList1,BodyList2),
   list2and(BodyList2,Body1),  
   (M:local_pitaind_setting(single_var,true)->
-    Clause=(Head1:-(
-      Body1,
-      get_probs(D,Probs),
-      nth0(N,D,Var:_),
-      get_var_n(M,R,[],Probs,V),
-      equalityc(V,N,BDD1),
-      andc(BDDAnd,BDD1,BDDH)))
+    VC1=[]
   ;
-    Clause=(Head1:-(
-      Body1,
-      get_probs(D,Probs),
-      nth0(N,D,Var:_),
-      get_var_n(M,R,VC,Probs,V),
-      equalityc(V,N,BDD1),
-      andc(BDDAnd,BDD1,BDDH)))
-    ),
+    VC1=VC
+  ),
+  Clause=(Head1:-(
+    Body1,
+    get_probs(D,Probs),
+    nth0(N,D,Var:_),
+    get_var_n(M,R,VC1,Probs,V),
+    equalityc(V,N,BDD1),
+    andc(BDDAnd,BDD1,BDDH))),
   to_table(M,[Head],TabDir,_),
   append(TabDir,[Clause],Clauses).
 
@@ -1320,6 +1381,62 @@ pitaind_expansion(Head,Clauses) :-
 
 pitaind_expansion(Head,Clauses) :-
   prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
+% disjunctive clause with nonground uniform distr with depth bound
+  M:local_pitaind_setting(depth_bound,true),
+  (Head \= ((pitaind_expansion(_,_)) :- _ )),
+  Head = (_:P),
+  nonvar(P),
+  Head=(H:uniform(Var,D0)),!,
+  get_next_rule_number(M,R),
+  term_variables(Head,VC),
+  delete_equal(VC,Var,VC0),
+  (M:local_pitaind_setting(single_var,true)->
+    VC1 = []
+  ;
+    VC1 = VC0
+  ),
+  add_bdd_arg_db(H,BDDH,_DB,M,Head1),
+  Clause=(Head1:-(
+    length(D0,Len),
+    Prob is 1.0/Len,
+    length(Probs,Len),
+    maplist(=(Prob),Probs),
+    nth0(N,D0,Var),
+    get_var_n(M,R,VC1,Probs,V),
+    equalityc(V,N,BDDH))),
+  to_table(M,[Head],TabDir,_),
+  append(TabDir,[Clause],Clauses).
+
+pitaind_expansion(Head,Clauses) :-
+  prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
+% disjunctive clause with nonground uniform distr without depth bound
+  M:local_pitaind_setting(depth_bound,false),
+  (Head \= ((pitaind_expansion(_,_)) :- _ )),
+  Head = (_:P),
+  nonvar(P),
+  Head=(H:uniform(Var,D0)),!,
+  get_next_rule_number(M,R),
+  term_variables(Head,VC),
+  delete_equal(VC,Var,VC0),
+  (M:local_pitaind_setting(single_var,true)->
+    VC1 = []
+  ;
+    VC1 = VC0
+  ),
+  add_bdd_arg(H,BDDH,M,Head1),
+  Clause=(Head1:-(
+    length(D0,Len),
+    Prob is 1.0/Len,
+    length(Probs,Len),
+    maplist(=(Prob),Probs),
+    nth0(N,D0,Var),
+    get_var_n(M,R,VC1,Probs,V),
+    equalityc(V,N,BDDH))),
+  to_table(M,[Head],TabDir,_),
+  append(TabDir,[Clause],Clauses).
+
+pitaind_expansion(Head,Clauses) :-
+  prolog_load_context(module, M),pitaind_input_mod(M),M:pitaind_on,
 % disjunctive fact with uniform distr
   (Head \= ((pitaind_expansion(_,_)) :- _ )),
   Head = (_:P),
@@ -1347,20 +1464,19 @@ pitaind_expansion(Head,Clauses) :-
   Head = (_:P),
   nonvar(P),
   (Head=(H:discrete(Var,D));Head=(H:finite(Var,D))),!,
-  term_variables([H],VC),
+  term_variables(Head,VC0),
+  delete_equal(VC0,Var,VC),
   get_next_rule_number(M,R),
   add_bdd_arg(H,BDD,M,Head1),
   (M:local_pitaind_setting(single_var,true)->
-    Clause=(Head1:-(
-      get_probs(D,Probs),
-      nth0(N,D,Var:_),
-      get_var_n(M,R,[],Probs,V),equalityc(V,N,BDD)))
+    VC1=[]
   ;
-    Clause=(Head1:-(
-      get_probs(D,Probs),
-      nth0(N,D,Var:_),
-      get_var_n(M,R,VC,Probs,V),equalityc(V,N,BDD)))
-    ),
+    VC1=VC
+  ),
+  Clause=(Head1:-(
+    get_probs(D,Probs),
+    nth0(N,D,Var:_),
+    get_var_n(M,R,VC1,Probs,V),equalityc(V,N,BDD))),
   to_table(M,[Head],TabDir,_),
   append(TabDir,[Clause],Clauses).
 

@@ -3,12 +3,35 @@
 :- use_module(library(plunit)).
 
 test_pitaind:-
-	run_tests([pc_tr,uwcse_indind,
+	run_tests([pc_tr,
+    pc_tr_uniform_prob,
+    pc_tr_uniform,
+    uwcse_indind,
     bloodtype_indexc,
     mendel_indexc,uwcse_indinds]).
 
 
 :-use_module(library(cplint_test/cplint_test)).
+
+:- begin_tests(pc_tr_uniform, []).
+
+:-ensure_loaded(library(examples/pc_tr_uniform)).
+
+test(s):-
+  run((prob_ind(node(s,[0,0,0,0]),P),
+  close_to(P, 0.004296874999999994))).
+
+:- end_tests(pc_tr_uniform).
+
+:- begin_tests(pc_tr_uniform_prob, []).
+
+:-ensure_loaded(library(examples/pc_tr_uniform_prob)).
+
+test(s):-
+  run((prob_ind(node(s,[0,0,0,0]),P),
+  close_to(P, 0.004296874999999994))).
+
+:- end_tests(pc_tr_uniform_prob).
 
 :- begin_tests(pc_tr, []).
 
